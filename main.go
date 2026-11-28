@@ -255,20 +255,20 @@ const detectLimit = 1 << 20
 // once one is found, at the end of the input (ended), or past markdown's
 // scan limit or detectLimit, where more input wouldn't change the answer.
 func (m *model) detectStream(ended bool) {
-	if !m.detectPending || isEmpty(m.detectData) {
-		if ended {
-			m.detectPending, m.detectData = false, nil
-		}
-
+	if !m.detectPending {
 		return
 	}
 
-	if lang := detectLanguage("", m.detectData); lang != "" {
-		m.language = lang
-		m.editor.SetLanguage(lang, languageTheme(m.isDark))
-		ended = true
+	if !isEmpty(m.detectData) {
+		if lang := detectLanguage("", m.detectData); lang != "" {
+			m.language = lang
+			m.editor.SetLanguage(lang, languageTheme(m.isDark))
+			ended = true
+		}
 	}
 
+	// The limits apply to blank input too, or a stream of blank lines would
+	// be held whole.
 	if ended || len(m.detectData) > detectLimit || bytes.Count(m.detectData, []byte("\n")) >= markdownScanLines {
 		m.detectPending, m.detectData = false, nil
 	}

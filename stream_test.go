@@ -206,6 +206,16 @@ func TestDetectionStopsAtScanLimit(t *testing.T) {
 	}
 }
 
+func TestDetectionStopsOnBlankStream(t *testing.T) {
+	m := streamModel(t, "\n")
+	m = update(t, m, chunkMsg(strings.Repeat(" ", detectLimit)))
+	m = update(t, m, chunkMsg("  \n"))
+
+	if m.detectPending || m.detectData != nil {
+		t.Error("detection still pending past detectLimit on blank input")
+	}
+}
+
 // streamModel returns a model following input that began with data, as
 // follow sets it up.
 func streamModel(t *testing.T, data string) model {
