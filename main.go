@@ -28,8 +28,10 @@ type model struct {
 	language string
 	isDark   bool
 	// detectPending is set while the language is still to be detected from
-	// the first input that arrives.
+	// the input that has arrived. detectData is that input: one chunk is
+	// often too little to tell (a status line before a markdown report).
 	detectPending bool
+	detectData    []byte
 	// noInput is set when the input ended without any text.
 	noInput bool
 	// followRow is the row the cursor was following from when input arrived
@@ -239,13 +241,36 @@ func (m *model) appendInput(data []byte) {
 
 	m.followEnd(func() { m.editor.AppendBytes(data) })
 
-	if m.detectPending && !isEmpty(data) {
-		m.detectPending = false
+	if m.detectPending {
+		m.detectData = append(m.detectData, data...)
+		m.detectStream(false)
+	}
+}
 
-		if lang := detectLanguage("", data); lang != "" {
+// detectLimit bounds how much streamed input is held and checked again for
+// its language: past it, a stream that hasn't shown one is plain text.
+const detectLimit = 1 << 20
+
+// detectStream detects the language from the input so far. It stops trying
+// once one is found, at the end of the input (ended), or past markdown's
+// scan limit or detectLimit, where more input wouldn't change the answer.
+func (m *model) detectStream(ended bool) {
+	if !m.detectPending {
+		return
+	}
+
+	if !isEmpty(m.detectData) {
+		if lang := detectLanguage("", m.detectData); lang != "" {
 			m.language = lang
 			m.editor.SetLanguage(lang, languageTheme(m.isDark))
+			ended = true
 		}
+	}
+
+	// The limits apply to blank input too, or a stream of blank lines would
+	// be held whole.
+	if ended || len(m.detectData) > detectLimit || bytes.Count(m.detectData, []byte("\n")) >= markdownScanLines {
+		m.detectPending, m.detectData = false, nil
 	}
 }
 
@@ -253,6 +278,7 @@ func (m *model) appendInput(data []byte) {
 // input, or quits when it held no text.
 func (m *model) endInput(err error) tea.Cmd {
 	m.followEnd(m.editor.FlushAppend)
+	m.detectStream(true)
 
 	if err != nil {
 		return m.editor.DispatchError(fmt.Errorf("peek: reading input: %w", err), messageDuration)

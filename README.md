@@ -49,7 +49,8 @@ lines as they arrive. While the cursor is on the last line in normal mode, it
 moves to each new last line; move up and it stays where you put it, and `G`
 resumes following. A line shows once it ends with a newline, or when the input
 ends. Arriving text never counts as an edit, so `u` doesn't remove it and `:q`
-still exits. The language is detected from the first output only.
+still exits. The language is detected from the output so far, checked again
+as more arrives until one is found, the input ends, or 1000 lines have arrived.
 
 With a plain `|`, the command's stderr still goes to the terminal and is
 written over peek's screen. peek redraws when the input ends, and `ctrl+l`

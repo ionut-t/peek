@@ -167,6 +167,55 @@ func TestLanguageDetectedFromFirstChunk(t *testing.T) {
 	}
 }
 
+// TestMarkdownDetectedAcrossChunks: a status line and a paragraph arrive
+// before the headings, lists and code that mark the input as markdown.
+func TestMarkdownDetectedAcrossChunks(t *testing.T) {
+	m := streamModel(t, "bark: reviewer picked\nSome opening paragraph.\n\n")
+	if m.language != "" {
+		t.Fatalf("language = %q after the first chunk, want none yet", m.language)
+	}
+
+	m = update(t, m, chunkMsg("### [HIGH] Errors returned without context\n\n`cmd/review.go:94`\n\n"))
+	m = update(t, m, chunkMsg("- **[LOW]** Inconsistent tags\n"))
+
+	if m.language != "markdown" {
+		t.Errorf("language = %q, want markdown", m.language)
+	}
+
+	if m.detectPending || m.detectData != nil {
+		t.Error("detection still pending after the language was found")
+	}
+}
+
+// TestJSONDetectedAtEnd: a streamed JSON document is only valid once whole.
+func TestJSONDetectedAtEnd(t *testing.T) {
+	m := streamModel(t, "{\"a\": [1,\n")
+	m = update(t, m, chunkMsg("2]}\n"))
+	m = update(t, m, eofMsg{})
+
+	if m.language != "json" {
+		t.Errorf("language = %q, want json", m.language)
+	}
+}
+
+func TestDetectionStopsAtScanLimit(t *testing.T) {
+	m := streamModel(t, strings.Repeat("plain\n", markdownScanLines))
+
+	if m.detectPending || m.detectData != nil {
+		t.Error("detection still pending past the scan limit")
+	}
+}
+
+func TestDetectionStopsOnBlankStream(t *testing.T) {
+	m := streamModel(t, "\n")
+	m = update(t, m, chunkMsg(strings.Repeat(" ", detectLimit)))
+	m = update(t, m, chunkMsg("  \n"))
+
+	if m.detectPending || m.detectData != nil {
+		t.Error("detection still pending past detectLimit on blank input")
+	}
+}
+
 // streamModel returns a model following input that began with data, as
 // follow sets it up.
 func streamModel(t *testing.T, data string) model {
