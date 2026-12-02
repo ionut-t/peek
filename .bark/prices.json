@@ -1,6 +1,6 @@
 {
   "source": "https://models.dev/api.json",
-  "date": "2026-11-25",
+  "date": "2026-12-02",
   "providers": {
     "anthropic": {
       "claude-fable-5": {
@@ -104,20 +104,6 @@
         "cache_read": 0.2,
         "cache_write": 5
       },
-      "claude-sonnet-4-5": {
-        "input": 3,
-        "output": 15,
-        "reasoning": 15,
-        "cache_read": 0.3,
-        "cache_write": 3.75
-      },
-      "claude-sonnet-4-5-20250929": {
-        "input": 3,
-        "output": 15,
-        "reasoning": 15,
-        "cache_read": 0.3,
-        "cache_write": 3.75
-      },
       "claude-sonnet-4-6": {
         "input": 3,
         "output": 15,
@@ -156,21 +142,11 @@
         "cache_write": 0.1
       },
       "gemini-2.5-pro": {
-        "input": 1.25,
-        "output": 10,
-        "reasoning": 10,
-        "cache_read": 0.125,
-        "cache_write": 1.25,
-        "tiers": [
-          {
-            "over": 200000,
-            "input": 2.5,
-            "output": 15,
-            "reasoning": 15,
-            "cache_read": 0.25,
-            "cache_write": 2.5
-          }
-        ]
+        "input": 0.75,
+        "output": 3.75,
+        "reasoning": 3.75,
+        "cache_read": 0.075,
+        "cache_write": 0.75
       },
       "gemini-3-flash-preview": {
         "input": 0.5,
@@ -256,18 +232,18 @@
         "cache_write": 0.75
       },
       "gemini-4-argon": {
-        "input": 2,
-        "output": 10,
-        "reasoning": 10,
-        "cache_read": 0.1,
-        "cache_write": 2
+        "input": 4,
+        "output": 20,
+        "reasoning": 20,
+        "cache_read": 0.2,
+        "cache_write": 4
       },
       "gemini-4-carbon": {
-        "input": 2,
-        "output": 10,
-        "reasoning": 10,
-        "cache_read": 0.1,
-        "cache_write": 2
+        "input": 4,
+        "output": 20,
+        "reasoning": 20,
+        "cache_read": 0.2,
+        "cache_write": 4
       },
       "gemini-4-hydrogen": {
         "input": 1.5,
@@ -431,13 +407,6 @@
         "cache_read": 0.5,
         "cache_write": 6.25
       },
-      "claude-sonnet-4-5@20250929": {
-        "input": 3,
-        "output": 15,
-        "reasoning": 15,
-        "cache_read": 0.3,
-        "cache_write": 3.75
-      },
       "claude-sonnet-4-6@default": {
         "input": 3,
         "output": 15,
@@ -473,50 +442,12 @@
         "cache_read": 0.3,
         "cache_write": 0.3
       },
-      "deepseek-ai/deepseek-v3.1-maas": {
-        "input": 0.6,
-        "output": 1.7,
-        "reasoning": 1.7,
-        "cache_read": 0.06,
-        "cache_write": 0.6
-      },
-      "deepseek-ai/deepseek-v3.2-maas": {
-        "input": 0.56,
-        "output": 1.68,
-        "reasoning": 1.68,
-        "cache_read": 0.056,
-        "cache_write": 0.56
-      },
-      "gemini-2.5-flash": {
+      "deepseek-ai/deepseek-v4.1-flash-1017-maas": {
         "input": 0.3,
-        "output": 2.5,
-        "reasoning": 2.5,
-        "cache_read": 0.03,
+        "output": 1.2,
+        "reasoning": 1.2,
+        "cache_read": 0.006,
         "cache_write": 0.3
-      },
-      "gemini-2.5-flash-lite": {
-        "input": 0.1,
-        "output": 0.4,
-        "reasoning": 0.4,
-        "cache_read": 0.01,
-        "cache_write": 0.1
-      },
-      "gemini-2.5-pro": {
-        "input": 1.25,
-        "output": 10,
-        "reasoning": 10,
-        "cache_read": 0.125,
-        "cache_write": 1.25,
-        "tiers": [
-          {
-            "over": 200000,
-            "input": 2.5,
-            "output": 15,
-            "reasoning": 15,
-            "cache_read": 0.25,
-            "cache_write": 2.5
-          }
-        ]
       },
       "gemini-3-flash-preview": {
         "input": 0.5,
@@ -602,18 +533,18 @@
         "cache_write": 0.75
       },
       "gemini-4-argon": {
-        "input": 2,
-        "output": 10,
-        "reasoning": 10,
-        "cache_read": 0.1,
-        "cache_write": 2
+        "input": 4,
+        "output": 20,
+        "reasoning": 20,
+        "cache_read": 0.2,
+        "cache_write": 4
       },
       "gemini-4-carbon": {
-        "input": 2,
-        "output": 10,
-        "reasoning": 10,
-        "cache_read": 0.1,
-        "cache_write": 2
+        "input": 4,
+        "output": 20,
+        "reasoning": 20,
+        "cache_read": 0.2,
+        "cache_write": 4
       },
       "gemini-4-hydrogen": {
         "input": 1.5,
@@ -635,13 +566,6 @@
         "reasoning": 0.6,
         "cache_read": 0.015,
         "cache_write": 0.15
-      },
-      "meta/llama-3.3-70b-instruct-maas": {
-        "input": 0.72,
-        "output": 0.72,
-        "reasoning": 0.72,
-        "cache_read": 0.72,
-        "cache_write": 0.72
       },
       "meta/llama-4-maverick-17b-128e-instruct-maas": {
         "input": 0.35,
@@ -671,47 +595,12 @@
         "cache_read": 0.1,
         "cache_write": 0.1
       },
-      "moonshotai/kimi-k2-thinking-maas": {
-        "input": 0.6,
-        "output": 2.5,
-        "reasoning": 2.5,
-        "cache_read": 0.06,
-        "cache_write": 0.6
-      },
       "openai/gpt-oss-120b-maas": {
         "input": 0.09,
         "output": 0.36,
         "reasoning": 0.36,
         "cache_read": 0.09,
         "cache_write": 0.09
-      },
-      "openai/gpt-oss-20b-maas": {
-        "input": 0.07,
-        "output": 0.25,
-        "reasoning": 0.25,
-        "cache_read": 0.007,
-        "cache_write": 0.07
-      },
-      "qwen/qwen3-235b-a22b-instruct-2507-maas": {
-        "input": 0.22,
-        "output": 0.88,
-        "reasoning": 0.88,
-        "cache_read": 0.22,
-        "cache_write": 0.22
-      },
-      "xai/grok-4.1-fast-non-reasoning": {
-        "input": 0.2,
-        "output": 0.5,
-        "reasoning": 0.5,
-        "cache_read": 0.05,
-        "cache_write": 0.2
-      },
-      "xai/grok-4.1-fast-reasoning": {
-        "input": 0.2,
-        "output": 0.5,
-        "reasoning": 0.5,
-        "cache_read": 0.05,
-        "cache_write": 0.2
       },
       "xai/grok-4.20-non-reasoning": {
         "input": 1.25,
@@ -787,20 +676,6 @@
             "cache_write": 4
           }
         ]
-      },
-      "zai-org/glm-4.7-maas": {
-        "input": 0.6,
-        "output": 2.2,
-        "reasoning": 2.2,
-        "cache_read": 0.06,
-        "cache_write": 0.6
-      },
-      "zai-org/glm-5-maas": {
-        "input": 1,
-        "output": 3.2,
-        "reasoning": 3.2,
-        "cache_read": 0.1,
-        "cache_write": 1
       },
       "zai-org/glm-5.2-maas": {
         "input": 1.4,
@@ -992,19 +867,19 @@
         ]
       },
       "gpt-5.6": {
-        "input": 4,
-        "output": 20,
-        "reasoning": 20,
-        "cache_read": 0.4,
-        "cache_write": 5,
+        "input": 5,
+        "output": 30,
+        "reasoning": 30,
+        "cache_read": 0.5,
+        "cache_write": 6.25,
         "tiers": [
           {
             "over": 272000,
-            "input": 8,
-            "output": 30,
-            "reasoning": 30,
-            "cache_read": 0.8,
-            "cache_write": 10
+            "input": 10,
+            "output": 45,
+            "reasoning": 45,
+            "cache_read": 1,
+            "cache_write": 12.5
           }
         ]
       },
@@ -1026,19 +901,19 @@
         ]
       },
       "gpt-5.6-sol": {
-        "input": 4,
-        "output": 20,
-        "reasoning": 20,
-        "cache_read": 0.4,
-        "cache_write": 5,
+        "input": 5,
+        "output": 30,
+        "reasoning": 30,
+        "cache_read": 0.5,
+        "cache_write": 6.25,
         "tiers": [
           {
             "over": 272000,
-            "input": 8,
-            "output": 30,
-            "reasoning": 30,
-            "cache_read": 0.8,
-            "cache_write": 10
+            "input": 10,
+            "output": 45,
+            "reasoning": 45,
+            "cache_read": 1,
+            "cache_write": 12.5
           }
         ]
       },
@@ -1247,19 +1122,19 @@
         ]
       },
       "gpt-daybreak-blue-latest": {
-        "input": 4,
-        "output": 20,
-        "reasoning": 20,
-        "cache_read": 0.4,
-        "cache_write": 5,
+        "input": 5,
+        "output": 30,
+        "reasoning": 30,
+        "cache_read": 0.5,
+        "cache_write": 6.25,
         "tiers": [
           {
             "over": 272000,
-            "input": 8,
-            "output": 30,
-            "reasoning": 30,
-            "cache_read": 0.8,
-            "cache_write": 10
+            "input": 10,
+            "output": 45,
+            "reasoning": 45,
+            "cache_read": 1,
+            "cache_write": 12.5
           }
         ]
       },
