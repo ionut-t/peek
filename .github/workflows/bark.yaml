@@ -18,7 +18,6 @@ jobs:
       # let Dependabot (github-actions) bump the exact version.
       - uses: ionut-t/bark/.github/actions/bark-pr-description@v2
         with:
-          provider: ${{ vars.BARK_PROVIDER }}
           api-key: ${{ secrets.BARK_API_KEY }}
           model: ${{ vars.BARK_DESCRIPTION_MODEL || vars.BARK_MODEL }}
           timeout: ${{ vars.BARK_TIMEOUT }}
@@ -57,7 +56,6 @@ jobs:
     steps:
       - uses: ionut-t/bark/.github/actions/bark-review@v2
         with:
-          provider: ${{ vars.BARK_PROVIDER }}
           api-key: ${{ secrets.BARK_API_KEY }}
           model: ${{ vars.BARK_MODEL }}
           timeout: ${{ vars.BARK_TIMEOUT }}
