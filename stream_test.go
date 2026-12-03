@@ -2,48 +2,19 @@ package main
 
 import (
 	"errors"
-	"io"
 	"strings"
 	"testing"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
+	"github.com/ionut-t/peek/internal/detect"
+	"github.com/ionut-t/peek/internal/input"
 )
 
-func TestCollectEndedInput(t *testing.T) {
-	data, ended, err := collect(readChunks(strings.NewReader("a\nb\n")), time.Second)
-	if err != nil || !ended || string(data) != "a\nb\n" {
-		t.Fatalf("collect = %q, %v, %v; want all input, ended", data, ended, err)
-	}
-}
-
-func TestCollectOpenInput(t *testing.T) {
-	r, w := io.Pipe()
-	defer func() { _ = r.Close() }()
-
-	ch := readChunks(r)
-
-	go func() { _, _ = w.Write([]byte("first\n")) }()
-
-	data, ended, err := collect(ch, 100*time.Millisecond)
-	if err != nil || ended || string(data) != "first\n" {
-		t.Fatalf("collect = %q, %v, %v; want what arrived, not ended", data, ended, err)
-	}
-}
-
-func TestCollectReadError(t *testing.T) {
-	boom := errors.New("boom")
-
-	_, ended, err := collect(readChunks(io.MultiReader(strings.NewReader("x"), errReader{boom})), time.Second)
-	if !ended || !errors.Is(err, boom) {
-		t.Fatalf("collect = %v, %v; want ended with %v", ended, err, boom)
-	}
-}
-
 func TestForwardBatchesThenEnds(t *testing.T) {
-	ch := make(chan chunk, 3)
-	ch <- chunk{data: []byte("a\n")}
-	ch <- chunk{data: []byte("b\n")}
+	ch := make(chan input.Chunk, 3)
+	ch <- input.Chunk{Data: []byte("a\n")}
+	ch <- input.Chunk{Data: []byte("b\n")}
 	close(ch)
 
 	var msgs []tea.Msg
@@ -199,7 +170,7 @@ func TestJSONDetectedAtEnd(t *testing.T) {
 }
 
 func TestDetectionStopsAtScanLimit(t *testing.T) {
-	m := streamModel(t, strings.Repeat("plain\n", markdownScanLines))
+	m := streamModel(t, strings.Repeat("plain\n", detect.ScanLines))
 
 	if m.detectPending || m.detectData != nil {
 		t.Error("detection still pending past the scan limit")
@@ -227,10 +198,6 @@ func streamModel(t *testing.T, data string) model {
 
 	return m
 }
-
-type errReader struct{ err error }
-
-func (r errReader) Read([]byte) (int, error) { return 0, r.err }
 
 // TestNoFollowDuringPartTypedCommand checks that `d`, input, `d` deletes the
 // line the user was on, not the line that arrived, and following goes on.

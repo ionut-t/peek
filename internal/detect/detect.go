@@ -1,9 +1,8 @@
-package main
+package detect
 
 import (
 	"bytes"
 	"encoding/json"
-	"os"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -11,11 +10,11 @@ import (
 	"github.com/alecthomas/chroma/v2/lexers"
 )
 
-// detectLanguage picks a highlighting language when --lang isn't given, in
+// Language picks a highlighting language for data, or "" for plain text, in
 // order of how sure each answer is:
 //
-//  1. path is the file behind stdin for `peek < file` (empty for a pipe):
-//     its name decides, as an editor would.
+//  1. path names the file data came from (empty when unknown, as for a
+//     pipe): its name decides, as an editor would.
 //  2. A marker on the first line: a shebang (`#!/usr/bin/env python3`), a
 //     diff (`git diff`, `git show`, `diff -u`), or an XML or HTML start.
 //  3. A valid JSON object or array (`curl … | peek`).
@@ -23,7 +22,7 @@ import (
 //
 // Anything else is plain text. Chroma's own content analyser isn't used: on
 // real output it took `git log`, `ps aux` and diffs for GDScript.
-func detectLanguage(path string, data []byte) string {
+func Language(path string, data []byte) string {
 	if path != "" {
 		if lexer := lexers.Match(path); lexer != nil {
 			return lexer.Config().Name
@@ -43,13 +42,6 @@ func detectLanguage(path string, data []byte) string {
 	}
 
 	return ""
-}
-
-// isRegular reports whether f is a regular file, not a pipe or a device.
-func isRegular(f *os.File) bool {
-	info, err := f.Stat()
-
-	return err == nil && info.Mode().IsRegular()
 }
 
 // firstLineLanguage recognises input by its first line (two for `diff -u`).
@@ -142,9 +134,10 @@ func isJSON(data []byte) bool {
 	return json.Valid(trimmed)
 }
 
-// markdownScanLines bounds the markdown check on huge input: the signals
-// show up early in a real document.
-const markdownScanLines = 1000
+// ScanLines bounds the markdown check on huge input: the signals show up
+// early in a real document. Callers that feed Language a growing prefix of a
+// stream can stop once it holds this many lines, as no later answer changes.
+const ScanLines = 1000
 
 var (
 	mdHeading = regexp.MustCompile(`^#{1,6} \S`)
@@ -164,7 +157,7 @@ func isMarkdown(data []byte) bool {
 
 	n := 0
 	for line := range bytes.Lines(data) {
-		if n++; n > markdownScanLines {
+		if n++; n > ScanLines {
 			break
 		}
 

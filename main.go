@@ -2,26 +2,26 @@ package main
 
 import (
 	"bytes"
-	"errors"
 	"flag"
 	"fmt"
-	"io"
 	"log"
 	"os"
-	"path/filepath"
-	"strings"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/term"
 	"github.com/ionut-t/goeditor"
 	"github.com/ionut-t/goeditor/core"
+	"github.com/ionut-t/peek/internal/detect"
+	"github.com/ionut-t/peek/internal/input"
+	"github.com/ionut-t/peek/internal/open"
+	"github.com/ionut-t/peek/internal/save"
 )
 
 const messageDuration = 3 * time.Second
 
-// errNoFileName is returned for a bare `:w`: piped input has no file name.
-var errNoFileName = errors.New("E32: No file name")
+// openLink is open.Link, swapped out in tests.
+var openLink = open.Link
 
 type model struct {
 	editor   goeditor.Model
@@ -57,7 +57,7 @@ func main() {
 
 	// A read error after some output still opens what arrived, with the
 	// error on the status line.
-	data, rest, readErr := readInput(os.Stdin)
+	data, rest, readErr := input.Read(os.Stdin)
 	if readErr != nil && isEmpty(data) {
 		log.Fatal(readErr)
 	}
@@ -76,7 +76,7 @@ func main() {
 
 	lang := *language
 	if lang == "" {
-		lang = detectLanguage(filePath(os.Stdin), data)
+		lang = detect.Language(input.Path(os.Stdin), data)
 	}
 
 	// stdin is the pipe; Bubble Tea reads keys from /dev/tty by itself.
@@ -109,28 +109,9 @@ func newModel(data []byte, language string) model {
 	return model{editor: editor, language: language, isDark: true, followRow: -1}
 }
 
-// readInput reads f whole when it is a file or ends within startWait.
-// Otherwise it returns what arrived so far and rest, which delivers the
-// remainder; rest is nil when the input was read whole.
-func readInput(f *os.File) (data []byte, rest <-chan chunk, err error) {
-	if isRegular(f) {
-		data, err = io.ReadAll(f)
-		return data, nil, err
-	}
-
-	ch := readChunks(f)
-
-	data, ended, err := collect(ch, startWait)
-	if ended {
-		return data, nil, err
-	}
-
-	return data, ch, nil
-}
-
 // follow opens peek on input that is still arriving, appends the rest as it
 // comes, and follows the end like `less +F`.
-func follow(data []byte, rest <-chan chunk, language string) {
+func follow(data []byte, rest <-chan input.Chunk, language string) {
 	m := newModel(nil, language)
 	m.detectPending = language == ""
 	m.editor.SetPlaceholder("waiting for input…")
@@ -260,7 +241,7 @@ func (m *model) detectStream(ended bool) {
 	}
 
 	if !isEmpty(m.detectData) {
-		if lang := detectLanguage("", m.detectData); lang != "" {
+		if lang := detect.Language("", m.detectData); lang != "" {
 			m.language = lang
 			m.editor.SetLanguage(lang, languageTheme(m.isDark))
 			ended = true
@@ -269,7 +250,7 @@ func (m *model) detectStream(ended bool) {
 
 	// The limits apply to blank input too, or a stream of blank lines would
 	// be held whole.
-	if ended || len(m.detectData) > detectLimit || bytes.Count(m.detectData, []byte("\n")) >= markdownScanLines {
+	if ended || len(m.detectData) > detectLimit || bytes.Count(m.detectData, []byte("\n")) >= detect.ScanLines {
 		m.detectPending, m.detectData = false, nil
 	}
 }
@@ -346,7 +327,7 @@ func writeFile(path *string, content string) (core.WriteJob, error) {
 		name = *path
 	}
 
-	_, err := writeContent(name, content)
+	_, err := save.Write(name, content)
 
 	return nil, err
 }
@@ -358,45 +339,9 @@ func (m *model) save(msg goeditor.SaveMsg) tea.Cmd {
 		name = *msg.Path
 	}
 
-	n := len(withFinalNewline(msg.Content))
+	n := len(save.WithFinalNewline(msg.Content))
 
 	return m.editor.DispatchMessage(fmt.Sprintf("%q written, %d bytes", name, n), messageDuration)
-}
-
-// withFinalNewline ends non-empty content with a newline.
-func withFinalNewline(content string) string {
-	if content != "" && !strings.HasSuffix(content, "\n") {
-		content += "\n"
-	}
-
-	return content
-}
-
-// writeContent writes content to name, expanding a leading "~/", and
-// returns the number of bytes written. Like Vim, the last line always
-// ends with a newline.
-func writeContent(name, content string) (int, error) {
-	if name == "" {
-		return 0, errNoFileName
-	}
-
-	path := name
-	if strings.HasPrefix(path, "~/") {
-		home, err := os.UserHomeDir()
-		if err != nil {
-			return 0, err
-		}
-
-		path = filepath.Join(home, path[2:])
-	}
-
-	content = withFinalNewline(content)
-
-	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
-		return 0, err
-	}
-
-	return len(content), nil
 }
 
 func (m model) View() tea.View {
