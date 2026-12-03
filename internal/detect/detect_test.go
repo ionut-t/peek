@@ -1,15 +1,13 @@
-package main
+package detect
 
 import (
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/alecthomas/chroma/v2/lexers"
 )
 
-func TestDetectLanguage(t *testing.T) {
+func TestLanguage(t *testing.T) {
 	tests := []struct {
 		name string
 		path string
@@ -66,14 +64,14 @@ func TestDetectLanguage(t *testing.T) {
 		{name: "shell comments are plain", data: "# comment line\n# another\nKEY=value\n", want: ""},
 		{name: "go panic is plain", data: "panic: runtime error: index out of range [3] with length 3\n\ngoroutine 1 [running]:\nmain.main()\n\t/tmp/x.go:8 +0x1d\nexit status 2\n", want: ""},
 		{name: "go build errors are plain", data: "./main.go:12:2: undefined: foo\n./main.go:14:5: x declared and not used\n", want: ""},
-		{name: "markdown signals past the scan limit are ignored", data: strings.Repeat("plain\n", markdownScanLines) + "```\nx\n```\n", want: ""},
+		{name: "markdown signals past the scan limit are ignored", data: strings.Repeat("plain\n", ScanLines) + "```\nx\n```\n", want: ""},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := detectLanguage(tt.path, []byte(tt.data))
+			got := Language(tt.path, []byte(tt.data))
 			if got != tt.want {
-				t.Fatalf("detectLanguage(%q) = %q, want %q", tt.path, got, tt.want)
+				t.Fatalf("Language(%q) = %q, want %q", tt.path, got, tt.want)
 			}
 
 			// goeditor's highlighter looks the name up with lexers.Get.
@@ -81,54 +79,5 @@ func TestDetectLanguage(t *testing.T) {
 				t.Errorf("the highlighter doesn't know %q", got)
 			}
 		})
-	}
-}
-
-func TestFilePathRegularFile(t *testing.T) {
-	dir, err := filepath.EvalSymlinks(t.TempDir()) // macOS: /var → /private/var
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	path := filepath.Join(dir, "test.json")
-	if err := os.WriteFile(path, []byte("{}"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-
-	f, err := os.Open(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer func() { _ = f.Close() }()
-
-	got := filePath(f)
-	if got == "" {
-		t.Skip("filePath is not supported on this OS")
-	}
-
-	if got != path {
-		t.Errorf("filePath = %q, want %q", got, path)
-	}
-}
-
-func TestFilePathNotAFile(t *testing.T) {
-	r, w, err := os.Pipe()
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer func() { _ = r.Close(); _ = w.Close() }()
-
-	if got := filePath(r); got != "" {
-		t.Errorf("pipe: filePath = %q, want empty", got)
-	}
-
-	null, err := os.Open(os.DevNull)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer func() { _ = null.Close() }()
-
-	if got := filePath(null); got != "" {
-		t.Errorf("%s: filePath = %q, want empty", os.DevNull, got)
 	}
 }

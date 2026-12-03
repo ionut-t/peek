@@ -12,65 +12,8 @@ import (
 	"github.com/charmbracelet/x/ansi"
 	"github.com/ionut-t/goeditor"
 	"github.com/ionut-t/goeditor/core"
+	"github.com/ionut-t/peek/internal/save"
 )
-
-func TestWriteContent(t *testing.T) {
-	tests := []struct {
-		name    string
-		content string
-		want    string
-	}{
-		{name: "adds a final newline", content: "a\nb", want: "a\nb\n"},
-		{name: "keeps an existing final newline", content: "a\nb\n", want: "a\nb\n"},
-		{name: "empty buffer stays empty", content: "", want: ""},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			path := filepath.Join(t.TempDir(), "out.txt")
-
-			n, err := writeContent(path, tt.content)
-			if err != nil {
-				t.Fatalf("writeContent: %v", err)
-			}
-
-			if got := readFile(t, path); got != tt.want {
-				t.Errorf("file = %q, want %q", got, tt.want)
-			}
-
-			if n != len(tt.want) {
-				t.Errorf("n = %d, want %d", n, len(tt.want))
-			}
-		})
-	}
-}
-
-func TestWriteContentNoFileName(t *testing.T) {
-	if _, err := writeContent("", "x"); !errors.Is(err, errNoFileName) {
-		t.Fatalf("err = %v, want %v", err, errNoFileName)
-	}
-}
-
-func TestWriteContentExpandsHome(t *testing.T) {
-	home := t.TempDir()
-	t.Setenv("HOME", home)
-
-	if _, err := writeContent("~/out.txt", "x"); err != nil {
-		t.Fatalf("writeContent: %v", err)
-	}
-
-	if got := readFile(t, filepath.Join(home, "out.txt")); got != "x\n" {
-		t.Errorf("file = %q, want %q", got, "x\n")
-	}
-}
-
-func TestWriteContentMissingDirectory(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "missing", "out.txt")
-
-	if _, err := writeContent(path, "x"); !errors.Is(err, os.ErrNotExist) {
-		t.Fatalf("err = %v, want %v", err, os.ErrNotExist)
-	}
-}
 
 func TestNewModelLoadsInput(t *testing.T) {
 	m := newModel([]byte("ls: /nope: No such file or directory\n"), "")
@@ -88,8 +31,8 @@ func TestSaveWithoutFileName(t *testing.T) {
 	m := newModel([]byte("x"), "")
 
 	err := m.editor.GetEditor().ExecuteCommand("w")
-	if err == nil || !errors.Is(err, errNoFileName) {
-		t.Fatalf("err = %v, want %v", err, errNoFileName)
+	if err == nil || !errors.Is(err, save.ErrNoFileName) {
+		t.Fatalf("err = %v, want %v", err, save.ErrNoFileName)
 	}
 }
 
@@ -223,5 +166,33 @@ func TestIsEmpty(t *testing.T) {
 		if isEmpty([]byte(in)) {
 			t.Errorf("isEmpty(%q) = true, want false", in)
 		}
+	}
+}
+
+// TestOpenMsg checks gx reaches open.Link and a refusal is shown; which
+// links are opened is tested in internal/open.
+func TestOpenMsg(t *testing.T) {
+	refused := errors.New("gx: refused")
+
+	var targets []string
+	orig := openLink
+	openLink = func(target string) error {
+		targets = append(targets, target)
+		if target == "./evil.command" {
+			return refused
+		}
+		return nil
+	}
+	t.Cleanup(func() { openLink = orig })
+
+	m := update(t, newModel([]byte("x"), ""), goeditor.OpenMsg{Target: "https://example.com"})
+	m = update(t, m, goeditor.OpenMsg{Target: "./evil.command"})
+
+	if len(targets) != 2 || targets[0] != "https://example.com" || targets[1] != "./evil.command" {
+		t.Fatalf("targets = %q, want both passed to open.Link", targets)
+	}
+
+	if got := screen(t, m); !strings.Contains(got, refused.Error()) {
+		t.Errorf("screen does not show the refusal:\n%s", got)
 	}
 }

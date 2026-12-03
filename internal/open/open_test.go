@@ -1,11 +1,8 @@
-package main
+package open
 
 import (
 	"errors"
-	"strings"
 	"testing"
-
-	"github.com/ionut-t/goeditor"
 )
 
 // stubOpener records what would be opened instead of opening it.
@@ -23,7 +20,7 @@ func stubOpener(t *testing.T) *[]string {
 	return &opened
 }
 
-func TestOpenLink(t *testing.T) {
+func TestLink(t *testing.T) {
 	tests := []struct {
 		target string
 		open   bool
@@ -49,7 +46,7 @@ func TestOpenLink(t *testing.T) {
 		t.Run(tt.target, func(t *testing.T) {
 			opened := stubOpener(t)
 
-			err := openLink(tt.target)
+			err := Link(tt.target)
 
 			if tt.open {
 				if err != nil || len(*opened) != 1 || (*opened)[0] != tt.target {
@@ -62,23 +59,5 @@ func TestOpenLink(t *testing.T) {
 				t.Fatalf("err = %v, opened = %q; want errNotWebLink and nothing opened", err, *opened)
 			}
 		})
-	}
-}
-
-func TestOpenMsg(t *testing.T) {
-	opened := stubOpener(t)
-
-	m := update(t, newModel([]byte("x"), ""), goeditor.OpenMsg{Target: "https://example.com"})
-	if len(*opened) != 1 {
-		t.Fatalf("opened = %q, want the link opened", *opened)
-	}
-
-	m = update(t, m, goeditor.OpenMsg{Target: "./evil.command"})
-	if len(*opened) != 1 {
-		t.Fatalf("opened = %q, want the script not opened", *opened)
-	}
-
-	if got := screen(t, m); !strings.Contains(got, errNotWebLink.Error()) {
-		t.Errorf("screen does not show the refusal:\n%s", got)
 	}
 }

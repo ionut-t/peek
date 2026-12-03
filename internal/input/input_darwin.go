@@ -1,4 +1,4 @@
-package main
+package input
 
 import (
 	"bytes"
@@ -9,11 +9,11 @@ import (
 	"golang.org/x/sys/unix"
 )
 
-// filePath returns the path of the file f reads from, or "" when it isn't a
+// Path returns the path of the file f reads from, or "" when it isn't a
 // regular file on disk (a pipe, a terminal). For `peek < test.json`, stdin
 // is test.json itself, so this finds its name.
-func filePath(f *os.File) string {
-	if !isRegular(f) {
+func Path(f *os.File) string {
+	if !IsRegular(f) {
 		return ""
 	}
 
