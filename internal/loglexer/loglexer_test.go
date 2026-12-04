@@ -53,28 +53,28 @@ func TestLexer(t *testing.T) {
 	}{
 		{
 			name: "postgres via docker compose",
-			line: "bet-postgres  | 2026-12-03 19:41:41.534 UTC [30] LOG:  checkpoint complete: wrote 2 buffers (0.0%), write=0.207 s, distance=13 kB, lsn=0/4456D700",
+			line: "db-1  | 2026-12-03 19:41:41.534 UTC [7] LOG:  vacuum finished: removed 2 rows (0.5%), elapsed=0.207 s, size=13 kB, page=0/12AB34CD",
 			want: map[string]chroma.TokenType{
-				"bet-postgres  |":             chroma.LiteralStringDoc,
+				"db-1  |":                     chroma.LiteralStringDoc,
 				"2026-12-03 19:41:41.534 UTC": chroma.LiteralStringDoc,
-				"[30]":                        chroma.LiteralStringDoc,
+				"[7]":                         chroma.LiteralStringDoc,
 				"LOG":                         chroma.NameBuiltin,
 				"2":                           chroma.LiteralNumber,
-				"0.0":                         chroma.LiteralNumber,
-				"write":                       chroma.NameAttribute,
+				"0.5":                         chroma.LiteralNumber,
+				"elapsed":                     chroma.NameAttribute,
 				"0.207":                       chroma.LiteralNumber,
 			},
 		},
 		{
 			name: "postgres error colours the rest of the line",
-			line: `2026-12-03 19:41:41.534 UTC [30] ERROR:  relation "users" does not exist at character 15`,
+			line: `2026-12-03 19:41:41.534 UTC [7] ERROR:  relation "orders" does not exist at character 15`,
 			want: map[string]chroma.TokenType{
-				`ERROR:  relation "users" does not exist at character 15`: chroma.GenericError,
+				`ERROR:  relation "orders" does not exist at character 15`: chroma.GenericError,
 			},
 		},
 		{
 			name: "postgres detail",
-			line: `2026-12-03 19:41:41.534 UTC [30] STATEMENT:  select * from users`,
+			line: `2026-12-03 19:41:41.534 UTC [7] STATEMENT:  select * from orders`,
 			want: map[string]chroma.TokenType{"STATEMENT": chroma.Keyword},
 		},
 		{
@@ -106,6 +106,59 @@ func TestLexer(t *testing.T) {
 				"info":        chroma.NameBuiltin,
 				`"listening"`: chroma.LiteralString,
 			},
+		},
+		{
+			name: "json info line",
+			line: `api-1  | {"timestamp": "2025-01-15 10:20:30,123", "logger": "shop.orders", "level": "INFO", "message": "[order 17 placed] {}", "request_id": null}`,
+			want: map[string]chroma.TokenType{
+				`"2025-01-15 10:20:30,123"`: chroma.LiteralStringDoc,
+				`"shop.orders"`:             chroma.LiteralString,
+				`"INFO"`:                    chroma.NameBuiltin,
+				// Merged with the plain text after it.
+				`"[order 17 placed] {}", `: chroma.Text,
+				`null`:                     chroma.KeywordConstant,
+			},
+		},
+		{
+			name: "json error: level and message red, the rest as usual",
+			line: `api-1  | {"timestamp": "2025-01-15 10:20:30,123", "logger": "app", "level": "ERROR", "message": "query failed", "request_id": null}`,
+			want: map[string]chroma.TokenType{
+				`"2025-01-15 10:20:30,123"`: chroma.LiteralStringDoc,
+				`"app"`:                     chroma.LiteralString,
+				`"ERROR"`:                   chroma.GenericError,
+				`"query failed"`:            chroma.GenericError,
+				`null`:                      chroma.KeywordConstant,
+			},
+		},
+		{
+			name: "json error: level after the message",
+			line: `{"message": "query failed", "exc_info": "Traceback …", "levelname": "error"}`,
+			want: map[string]chroma.TokenType{
+				`"query failed"`: chroma.GenericError,
+				`"Traceback …"`:  chroma.GenericError,
+				`"error"`:        chroma.GenericError,
+			},
+		},
+		{
+			name: "json info: an error key's text isn't red",
+			line: `{"level": "INFO", "error": "timeout", "message": "retrying"}`,
+			want: map[string]chroma.TokenType{
+				`"INFO"`: chroma.NameBuiltin,
+				// Merged with the plain text after it.
+				`"timeout", `: chroma.Text,
+			},
+		},
+		{
+			name: "json with a message cut short doesn't turn the rest red",
+			line: `{"level": "ERROR", "message": "cut short} {"level": "ERROR", "message": "next", "request_id": null}`,
+			want: map[string]chroma.TokenType{
+				`null`: chroma.KeywordConstant,
+			},
+		},
+		{
+			name: "json warning",
+			line: `{"level": "WARNING", "message": "slow"}`,
+			want: map[string]chroma.TokenType{`"WARNING"`: chroma.NameConstant},
 		},
 		{
 			name: "bracketed lower-case level",

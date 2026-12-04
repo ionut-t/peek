@@ -25,11 +25,15 @@ var (
 		`|\d{2}:\d{2}:\d{2}` +
 		`|(?i:error|err|fatal|panic|critical|crit|warning|warn|info|notice|debug|trace)\]?[:\s]` +
 		`)|^time=|\blevel=`)
+
+	// jsonLogLine is a JSON log line: an object with a level or time key.
+	jsonLogLine = regexp.MustCompile(`(?i)^\{.*"(?:level|levelname|lvl|severity|timestamp|time|ts|@timestamp)"\s*:`)
 )
 
 // isLog reports whether data looks like log output: at least half its first
-// non-blank lines start as log lines do, or carry docker compose's prefix
-// (`docker compose logs` of a service that prints plain lines).
+// non-blank lines start as log lines do, are JSON log lines, or carry docker
+// compose's prefix (`docker compose logs` of a service that prints plain
+// lines).
 func isLog(data []byte) bool {
 	var lines, logLines int
 
@@ -49,7 +53,7 @@ func isLog(data []byte) bool {
 			continue
 		}
 
-		if logLine.Match(line) {
+		if logLine.Match(line) || jsonLogLine.Match(line) {
 			logLines++
 		}
 	}
