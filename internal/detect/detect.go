@@ -17,8 +17,9 @@ import (
 //     pipe): its name decides, as an editor would.
 //  2. A marker on the first line: a shebang (`#!/usr/bin/env python3`), a
 //     diff (`git diff`, `git show`, `diff -u`), or an XML or HTML start.
-//  3. A valid JSON object or array (`curl … | peek`).
-//  4. Log output, by the rule in isLog.
+//  3. Log output, by the rule in isLog. Before JSON, as one JSON log line
+//     is also a valid JSON object.
+//  4. A valid JSON object or array (`curl … | peek`).
 //  5. Markdown, by the strict rule in isMarkdown.
 //
 // Anything else is plain text. Chroma's own content analyser isn't used: on
@@ -34,12 +35,12 @@ func Language(path string, data []byte) string {
 		return lang
 	}
 
-	if isJSON(data) {
-		return "json"
-	}
-
 	if isLog(data) {
 		return logLanguage
+	}
+
+	if isJSON(data) {
+		return "json"
 	}
 
 	if isMarkdown(data) {
